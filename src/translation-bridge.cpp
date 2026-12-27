@@ -1,11 +1,14 @@
 #include "translation-bridge.hpp"
 #include "config.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <unicode/translit.h>
 #include <unicode/unistr.h>
+#include <utility>
 
 namespace glotter {
 TranslationBridge::TranslationBridge() {
@@ -23,6 +26,13 @@ TranslationBridge::TranslationBridge() {
   if (!tagger) {
     throw std::runtime_error("Failed to create MeCab tagger");
   }
+}
+
+bool TranslationBridge::isCodeValid(const std::string &code) const {
+  return std::any_of(lanaguages.begin(), lanaguages.end(),
+                     [&](std::pair<std::string_view, std::string_view> lang) {
+                       return lang.first == code;
+                     });
 }
 
 std::string TranslationBridge::transliterate(const std::string &text,

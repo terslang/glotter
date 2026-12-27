@@ -21,6 +21,7 @@ public:
     return lanaguages;
   }
 
+  bool isCodeValid(const std::string &code) const;
   std::string translate(const std::string &text, const std::string &from,
                         const std::string &to) const;
   std::string transliterate(const std::string &text,

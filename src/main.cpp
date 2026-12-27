@@ -1,6 +1,7 @@
 #include "config.hpp"
 #include "cpp-httplib/httplib.h"
 #include "translation-bridge.hpp"
+#include <format>
 #include <rapidjson/document.h>
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/writer.h>
@@ -77,6 +78,20 @@ int main() {
       return;
     }
 
+    if (!bridge.isCodeValid(from)) {
+      res.status = httplib::StatusCode::BadRequest_400;
+      res.set_content(std::format("'{}' is not a valid language code", from),
+                      PLAIN_TEXT_CONTENT_TYPE);
+      return;
+    }
+
+    if (!bridge.isCodeValid(to)) {
+      res.status = httplib::StatusCode::BadRequest_400;
+      res.set_content(std::format("'{}' is not a valid language code", to),
+                      PLAIN_TEXT_CONTENT_TYPE);
+      return;
+    }
+
     StringBuffer s;
     Writer<StringBuffer> writer(s);
     try {
@@ -107,6 +122,13 @@ int main() {
     if (lang.empty() || text.empty()) {
       res.status = httplib::StatusCode::BadRequest_400;
       res.set_content("'text' or 'lang' parameter cannot be empty",
+                      PLAIN_TEXT_CONTENT_TYPE);
+      return;
+    }
+
+    if (!bridge.isCodeValid(lang)) {
+      res.status = httplib::StatusCode::BadRequest_400;
+      res.set_content(std::format("'{}' is not a valid language code", lang),
                       PLAIN_TEXT_CONTENT_TYPE);
       return;
     }
