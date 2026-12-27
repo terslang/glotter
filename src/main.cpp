@@ -1,11 +1,11 @@
 #include "config.hpp"
 #include "cpp-httplib/httplib.h"
 #include "translation-bridge.hpp"
-#include <nlohmann/json.hpp>
+#include <rapidjson/document.h>
+#include <rapidjson/stringbuffer.h>
+#include <rapidjson/writer.h>
 #include <stdexcept>
 #include <string>
-
-using json = nlohmann::json;
 
 #define JSON_CONTENT_TYPE "application/json"
 #define PLAIN_TEXT_CONTENT_TYPE "text/plain"
@@ -40,50 +40,69 @@ int main() {
 
   svr.Get("/languages",
           [&](const httplib::Request &req, httplib::Response &res) {
-            json j_array = json::array();
+            StringBuffer s;
+            Writer<StringBuffer> writer(s);
+            writer.StartArray();
             for (const auto &lang : bridge.getSupportedLanguages()) {
-              json j_lang;
-              j_lang["code"] = lang.first;
-              j_lang["name"] = lang.second;
-              j_array.push_back(j_lang);
+              writer.StartObject();
+              writer.Key("code");
+              writer.String(lang.first.data());
+              writer.Key("name");
+              writer.String(lang.second.data());
+              writer.EndObject();
             }
+            writer.EndArray();
 
-            res.set_content(j_array.dump(), JSON_CONTENT_TYPE);
+            res.set_content(s.GetString(), JSON_CONTENT_TYPE);
           });
 
-  svr.Post(
-      "/translate", [&](const httplib::Request &req, httplib::Response &res) {
-        json j_body = json::parse(req.body);
+  svr.Post("/translate", [&](const httplib::Request &req,
+                             httplib::Response &res) {
+    Document d;
+    d.Parse(req.body.c_str());
+    std::string from = d.HasMember("from")
+                           ? (d["from"].IsString() ? d["from"].GetString() : "")
+                           : "";
+    std::string to = d.HasMember("to")
+                         ? (d["to"].IsString() ? d["to"].GetString() : "")
+                         : "";
+    std::string text = d.HasMember("text")
+                           ? (d["text"].IsString() ? d["text"].GetString() : "")
+                           : "";
 
-        std::string from = j_body.contains("from") ? j_body["from"] : "";
-        std::string to = j_body.contains("to") ? j_body["to"] : "";
-        std::string text = j_body.contains("text") ? j_body["text"] : "";
+    if (from.empty() || to.empty() || text.empty()) {
+      res.status = httplib::StatusCode::BadRequest_400;
+      res.set_content("'text', 'from' or 'to' parameter cannot be empty",
+                      PLAIN_TEXT_CONTENT_TYPE);
+      return;
+    }
 
-        if (from.empty() || to.empty() || text.empty()) {
-          res.status = httplib::StatusCode::BadRequest_400;
-          res.set_content("'text', 'from' or 'to' parameter cannot be empty",
-                          PLAIN_TEXT_CONTENT_TYPE);
-          return;
-        }
+    StringBuffer s;
+    Writer<StringBuffer> writer(s);
+    try {
+      writer.StartObject();
+      writer.Key("translation");
+      writer.String(bridge.translate(text, from, to).c_str());
+      writer.EndObject();
+    } catch (const std::runtime_error) {
+      res.status = httplib::StatusCode::InternalServerError_500;
+      res.set_content("Translation failed", PLAIN_TEXT_CONTENT_TYPE);
+      return;
+    }
 
-        json j_res;
-        try {
-          j_res["translation"] = bridge.tarnslate(text, from, to);
-        } catch (const std::runtime_error) {
-          res.status = httplib::StatusCode::InternalServerError_500;
-          res.set_content("Translation failed", PLAIN_TEXT_CONTENT_TYPE);
-          return;
-        }
-
-        res.set_content(j_res.dump(), JSON_CONTENT_TYPE);
-      });
+    res.set_content(s.GetString(), JSON_CONTENT_TYPE);
+  });
 
   svr.Post("/transliterate", [&](const httplib::Request &req,
                                  httplib::Response &res) {
-    json j_body = json::parse(req.body);
-
-    std::string lang = j_body.contains("lang") ? j_body["lang"] : "";
-    std::string text = j_body.contains("text") ? j_body["text"] : "";
+    Document d;
+    d.Parse(req.body.c_str());
+    std::string lang = d.HasMember("lang")
+                           ? (d["lang"].IsString() ? d["lang"].GetString() : "")
+                           : "";
+    std::string text = d.HasMember("text")
+                           ? (d["text"].IsString() ? d["text"].GetString() : "")
+                           : "";
 
     if (lang.empty() || text.empty()) {
       res.status = httplib::StatusCode::BadRequest_400;
@@ -92,10 +111,14 @@ int main() {
       return;
     }
 
-    json j_res;
+    StringBuffer s;
+    Writer<StringBuffer> writer(s);
     try {
-      j_res["transliteration"] = bridge.transliterate(text, lang);
-      res.set_content(j_res.dump(), JSON_CONTENT_TYPE);
+      writer.StartObject();
+      writer.Key("transliteration");
+      writer.String(bridge.transliterate(text, lang).c_str());
+      writer.EndObject();
+      res.set_content(s.GetString(), JSON_CONTENT_TYPE);
     } catch (const std::runtime_error) {
       res.status = httplib::StatusCode::InternalServerError_500;
       res.set_content("Transliteration failed", PLAIN_TEXT_CONTENT_TYPE);

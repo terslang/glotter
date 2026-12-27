@@ -21,7 +21,7 @@ public:
     return lanaguages;
   }
 
-  std::string tarnslate(const std::string &text, const std::string &from,
+  std::string translate(const std::string &text, const std::string &from,
                         const std::string &to) const;
   std::string transliterate(const std::string &text,
                             const std::string &lang) const;

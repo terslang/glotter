@@ -41,7 +41,7 @@ std::string TranslationBridge::transliterate(const std::string &text,
   return result;
 }
 
-std::string TranslationBridge::tarnslate(const std::string &text,
+std::string TranslationBridge::translate(const std::string &text,
                                          const std::string &from,
                                          const std::string &to) const {
   std::string result = kotki->translate(text, from + to);
