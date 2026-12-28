@@ -17,7 +17,6 @@ RUN apt-get update -y && \
         cpio \
         libpcre2-dev \
         zlib1g-dev \
-        nlohmann-json3-dev \
         libcli11-dev \
         libsqlitecpp-dev \
         libyaml-cpp-dev \
@@ -147,8 +146,8 @@ FROM debian:trixie-slim AS final
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update -y && \
     apt-get install -y \
-        nlohmann-json3-dev \
         libyaml-cpp-dev  \
+        rapidjson-dev \
         libicu76 \
         libopenblas0
 

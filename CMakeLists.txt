@@ -2,14 +2,14 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
   glotter
-  VERSION 0.1.0
+  VERSION 0.2.0
   LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Threads REQUIRED)
-find_package(nlohmann_json REQUIRED)
+find_package(RapidJSON REQUIRED)
 find_package(kotki REQUIRED)
 find_package(marian-lite REQUIRED)
 find_package(yaml-cpp REQUIRED)
@@ -59,8 +59,7 @@ target_include_directories(
 target_compile_options(${PROJECT_NAME} PRIVATE ${MECAB_CFLAGS})
 target_link_libraries(
   ${PROJECT_NAME}
-  PRIVATE nlohmann_json::nlohmann_json
-          Threads::Threads
+  PRIVATE Threads::Threads
           kotki
           marian-lite
           yaml-cpp

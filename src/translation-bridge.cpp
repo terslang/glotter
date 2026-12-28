@@ -1,11 +1,14 @@
 #include "translation-bridge.hpp"
 #include "config.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <unicode/translit.h>
 #include <unicode/unistr.h>
+#include <utility>
 
 namespace glotter {
 TranslationBridge::TranslationBridge() {
@@ -25,6 +28,13 @@ TranslationBridge::TranslationBridge() {
   }
 }
 
+bool TranslationBridge::isCodeValid(const std::string &code) const {
+  return std::any_of(lanaguages.begin(), lanaguages.end(),
+                     [&](std::pair<std::string_view, std::string_view> lang) {
+                       return lang.first == code;
+                     });
+}
+
 std::string TranslationBridge::transliterate(const std::string &text,
                                              const std::string &lang) const {
   std::string input;
@@ -41,7 +51,7 @@ std::string TranslationBridge::transliterate(const std::string &text,
   return result;
 }
 
-std::string TranslationBridge::tarnslate(const std::string &text,
+std::string TranslationBridge::translate(const std::string &text,
                                          const std::string &from,
                                          const std::string &to) const {
   std::string result = kotki->translate(text, from + to);
